@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Para ti, en tu cumpleaños ✨</title>
+
+    <!-- Tailwind CSS para diseño responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 desde CDN confiable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Tipografías elegantes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Great+Vibes&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           ESTILOS GENERALES Y AMBIENTE NOCTURNO MÁGICO
+           ========================================================= */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 30%, #241942 0%, #110d28 52%, #050410 100%);
+            font-family: 'Montserrat', sans-serif;
+            color: #fdf8f0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        .font-script { font-family: 'Great Vibes', cursive; }
+        .font-serif-luxury { font-family: 'Cormorant Garamond', serif; }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+
+        /* =========================================================
+           ANIMACIÓN DEL TEXTO INICIAL "PÚLSALO"
+           ========================================================= */
+        @keyframes floatPrompt {
+            0%, 100% {
+                transform: translateY(0px) scale(1);
+                text-shadow: 0 0 18px rgba(255, 223, 148, 0.8), 0 0 38px rgba(255, 190, 120, 0.45);
+            }
+            50% {
+                transform: translateY(-10px) scale(1.04);
+                text-shadow: 0 0 28px rgba(255, 238, 185, 1), 0 0 58px rgba(255, 195, 130, 0.7);
+            }
+        }
+
+        .pulse-prompt {
+            animation: floatPrompt 3s ease-in-out infinite;
+            transition: opacity 0.75s ease, transform 0.75s ease;
+        }
+
+        .pulse-prompt.hidden-prompt {
+            opacity: 0;
+            transform: translateY(-28px) scale(0.88);
+            pointer-events: none;
+        }
+
+        /* =========================================================
+           DESTELLO LUMINOSO DE TRANSICIÓN
+           ========================================================= */
+        #flash-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(255, 252, 235, 0.96) 0%, rgba(255, 218, 152, 0.58) 42%, rgba(255, 180, 210, 0) 82%);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 15;
+            transition: opacity 0.45s ease-out;
+        }
+
+        /* =========================================================
+           BOTONES GLASSMORPHISM
+           ========================================================= */
+        .glass-btn {
+            background: rgba(24, 17, 46, 0.58);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 224, 166, 0.38);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+            transition: all 0.25s ease;
+        }
+
+        .glass-btn:hover {
+            background: rgba(44, 30, 78, 0.78);
+            border-color: rgba(255, 228, 175, 0.8);
+            transform: translateY(-2px);
+        }
+
+        .glass-btn:active {
+            transform: scale(0.94);
+        }
+
+        @keyframes subtlePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 145, 0.5); }
+            50% { box-shadow: 0 0 0 11px rgba(255, 214, 145, 0); }
+        }
+
+        .btn-pulse {
+            animation: subtlePulse 2.6s infinite;
+        }
+
+        /* =========================================================
+           MODAL DE LA CARTA ANIMADA
+           ========================================================= */
+        #letter-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.2rem;
+            background: rgba(6, 4, 16, 0.74);
+            backdrop-filter: blur(9px);
+            -webkit-backdrop-filter: blur(9px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #letter-modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .letter-card {
+            position: relative;
+            width: 100%;
+            max-width: 530px;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            border-radius: 22px;
+            background: linear-gradient(150deg, rgba(255, 251, 244, 0.97) 0%, rgba(250, 239, 228, 0.95) 55%, rgba(246, 231, 225, 0.96) 100%);
+            color: #3a2628;
+            box-shadow:
+                0 28px 65px rgba(0, 0, 0, 0.65),
+                0 0 40px rgba(255, 215, 140, 0.3),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            transform: translateY(42px) scale(0.9) rotateX(8deg);
+            transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+
+        .letter-card::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            z-index: -1;
+            border-radius: 24px;
+            background: linear-gradient(135deg, #f3d285, #d49b54, #f8e5b4, #c97a8e, #f3d285);
+        }
+
+        .letter-inner-frame {
+            position: absolute;
+            inset: 10px;
+            border: 1px solid rgba(201, 154, 82, 0.42);
+            border-radius: 14px;
+            pointer-events: none;
+        }
+
+        #letter-modal.open .letter-card {
+            transform: translateY(0) scale(1) rotateX(0deg);
+        }
+
+        .letter-scroll {
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(196, 147, 82, 0.45) transparent;
+        }
+
+        .letter-scroll::-webkit-scrollbar { width: 5px; }
+        .letter-scroll::-webkit-scrollbar-track { background: transparent; }
+        .letter-scroll::-webkit-scrollbar-thumb {
+            background: rgba(196, 147, 82, 0.45);
+            border-radius: 10px;
+        }
+
+        .wax-seal {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 30%, #d9384a 0%, #a31627 65%, #6e0b17 100%);
+            box-shadow: 0 4px 14px rgba(130, 15, 30, 0.45), inset 0 2px 4px rgba(255, 180, 190, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(240, 195, 120, 0.55);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Contenedor 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- Destello al explotar la estrella -->
+    <div id="flash-overlay"></div>
+
+    <!-- INTERFAZ INICIAL: TEXTO "PÚLSALO" ARRIBA DE LA ESTRELLA -->
+    <div id="intro-ui" class="fixed inset-x-0 top-[13%] sm:top-[15%] z-20 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
+        <h1 id="intro-title" class="pulse-prompt font-script text-5xl sm:text-7xl text-[#fff3d6] tracking-wide select-none">
+            Púlsalo
+        </h1>
+        <p id="intro-sub" class="mt-2 text-xs sm:text-sm uppercase tracking-[0.3em] text-[#e8d5b7]/75 font-light transition-opacity duration-700">
+            Toca la estrella
+        </p>
+    </div>
+
+    <!-- BOTÓN DISCRETO PARA VOLVER A VER LA ESTRELLA -->
+    <div id="top-controls" class="fixed top-4 right-4 z-30 opacity-0 pointer-events-none transition-opacity duration-700">
+        <button id="btn-replay" title="Volver a la estrella" aria-label="Volver a la estrella"
+            class="glass-btn w-11 h-11 rounded-full flex items-center justify-center text-[#fce7c3]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- CONTROLES INFERIORES DEL RAMO -->
+    <div id="bouquet-ui" class="fixed inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 px-4 pointer-events-none opacity-0 transition-opacity duration-1000">
+        <button id="btn-open-letter" class="glass-btn btn-pulse pointer-events-auto flex items-center gap-2.5 px-5 py-2.5 rounded-full text-sm font-medium text-[#fff2d8]">
+            <svg class="w-4 h-4 text-[#f5c878]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+            </svg>
+            <span>Abrir carta</span>
+        </button>
+
+        <p id="hint-text" class="text-xs sm:text-sm text-[#e9d8c3]/80 tracking-wide text-center drop-shadow transition-opacity duration-1000">
+            Arrastra para girar &bull; Pellizca para acercar &bull; Toca una flor o la carta
+        </p>
+    </div>
+
+    <!-- MODAL DE LA CARTA -->
+    <div id="letter-modal" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+        <div class="letter-card p-6 sm:p-8">
+            <div class="letter-inner-frame"></div>
+
+            <!-- Cabecera con sello de cera -->
+            <div class="relative z-10 flex flex-col items-center text-center mb-4">
+                <div class="wax-seal mb-3">
+                    <svg class="w-6 h-6 text-[#ffd6dc] fill-current" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+                <h2 id="letter-title" class="font-cinzel text-lg sm:text-xl font-semibold tracking-widest text-[#7a3342] uppercase"></h2>
+                <div class="w-16 h-[1px] bg-gradient-to-r from-transparent via-[#c99a52] to-transparent mt-2"></div>
+            </div>
+
+            <!-- Contenido desplazable -->
+            <div class="letter-scroll relative z-10 px-2 sm:px-4 py-2 text-left">
+                <div id="letter-body" class="font-serif-luxury text-lg sm:text-xl leading-relaxed text-[#422c2e] space-y-4 whitespace-pre-line"></div>
+                <p id="letter-signature" class="font-script text-3xl sm:text-4xl text-[#8c3244] text-right mt-6 pr-2"></p>
+            </div>
+
+            <!-- Botón de cierre -->
+            <div class="relative z-10 mt-5 pt-3 border-t border-[#c99a52]/25 flex justify-center">
+                <button id="btn-close-letter" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#8f2d42] to-[#b54057] text-[#fff8f0] text-sm font-medium tracking-wider shadow-md hover:shadow-lg hover:brightness-110 active:scale-95 transition-all">
+                    Cerrar y ver el ramo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           ✨ CONFIGURACIÓN DE LA CARTA (FÁCIL DE EDITAR) ✨
+           ========================================================================= */
+        const CONFIG_CARTA = {
+            titulo: "Para ti, en tu cumpleaños ✨",
+            mensaje: "Sé que no nos vemos porque no podemos, pero tener esta amistad a pesar de todo es muy agradable y me hace muy feliz seguir teniéndote cerca.\n\nTe quiero mucho y no apagues ese brillo que siempre has tenido, que alegra mis días.\n\nTe mando un abrazo enorme desde acá, disfruta un cumpleaños más y sabes que siempre estaré aquí para ti.",
+            firma: "Con mucho cariño 🌻🌷🤍"
+        };
+
+        function initLetterContent() {
+            document.getElementById('letter-title').textContent = CONFIG_CARTA.titulo;
+            document.getElementById('letter-body').textContent = CONFIG_CARTA.mensaje;
+            document.getElementById('letter-signature').textContent = CONFIG_CARTA.firma;
+        }
+
+        /* =========================================================================
+           GENERADORES DE TEXTURAS PROCEDURALES EN CANVAS 2D
+           ========================================================================= */
+        function createGlowTexture(innerColor = 'rgba(255,255,255,1)', midColor = 'rgba(255,220,150,0.45)', outerColor = 'rgba(255,180,100,0)') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+            grad.addColorStop(0, innerColor);
+            grad.addColorStop(0.35, midColor);
+            grad.addColorStop(1, outerColor);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createPetalTexture(baseHex, midHex, tipHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 128, 0, 0);
+            grad.addColorStop(0, baseHex);
+            grad.addColorStop(0.55, midHex);
+            grad.addColorStop(1, tipHex);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+
+            // Venas orgánicas delicadas
+            ctx.strokeStyle = 'rgba(255,255,255,0.11)';
+            ctx.lineWidth = 1.1;
+            for (let i = 0; i < 9; i++) {
+                ctx.beginPath();
+                ctx.moveTo(64, 128);
+                ctx.quadraticCurveTo(64 + (i - 4) * 10, 64, 10 + i * 13.5, 0);
+                ctx.stroke();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Textura procedural detallada en espiral de semillas para el centro de los girasoles
+         */
+        function createSunflowerCenterTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            // Fondo marrón oscuro cálido a ámbar en el borde
+            const bgGrad = ctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+            bgGrad.addColorStop(0, '#261207');
+            bgGrad.addColorStop(0.6, '#3e1e0c');
+            bgGrad.addColorStop(0.88, '#6b3812');
+            bgGrad.addColorStop(1, '#9c5a18');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Espiral de Fibonacci (filotaxis) de semillas
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            const totalSeeds = 260;
+            for (let i = 0; i < totalSeeds; i++) {
+                const r = 6.8 * Math.sqrt(i);
+                const theta = i * goldenAngle;
+                const x = 128 + r * Math.cos(theta);
+                const y = 128 + r * Math.sin(theta);
+
+                const normR = r / 115;
+                ctx.beginPath();
+                ctx.arc(x, y, 2.2 + normR * 1.4, 0, Math.PI * 2);
+                ctx.fillStyle = normR > 0.72 ? '#d48d24' : (i % 2 === 0 ? '#5c3012' : '#2e1508');
+                ctx.fill();
+
+                // Pequeño brillo cálido en cada semilla
+                ctx.beginPath();
+                ctx.arc(x - 0.7, y - 0.7, 0.9, 0, Math.PI * 2);
+                ctx.fillStyle = normR > 0.72 ? 'rgba(255, 224, 130, 0.75)' : 'rgba(200, 135, 65, 0.35)';
+                ctx.fill();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Textura de papel de florería estilo coreano (crema/beige cálido + borde dorado sutil)
+         */
+        function createKoreanPaperTexture(colorA, colorB) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            const grad = ctx.createLinearGradient(0, 256, 0, 0);
+            grad.addColorStop(0, colorB);
+            grad.addColorStop(0.7, colorA);
+            grad.addColorStop(1, '#fffaf2');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Textura fina de fibras de papel
+            ctx.fillStyle = 'rgba(180, 145, 110, 0.08)';
+            for (let i = 0; i < 650; i++) {
+                ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 1);
+            }
+
+            // Borde dorado sutil en la parte superior del papel
+            const goldGrad = ctx.createLinearGradient(0, 0, 256, 0);
+            goldGrad.addColorStop(0, '#cfa04e');
+            goldGrad.addColorStop(0.5, '#f6dc93');
+            goldGrad.addColorStop(1, '#cfa04e');
+            ctx.fillStyle = goldGrad;
+            ctx.fillRect(0, 0, 256, 8);
+            ctx.fillStyle = 'rgba(218, 172, 88, 0.45)';
+            ctx.fillRect(0, 12, 256, 2);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /* =========================================================================
+           VARIABLES GLOBALES DE LA ESCENA 3D Y MOTOR FÍSICO
+           ========================================================================= */
+        let scene, camera, renderer, clock;
+        let raycaster, pointer;
+
+        // Estados: 'STAR' -> 'EXPLODING' -> 'BOUQUET'
+        let appState = 'STAR';
+        let stateTime = 0;
+        let hasInteractedWithBouquet = false;
+
+        // Grupos principales
+        let starGroup, starHitMesh, starOrbitParticles;
+        let explosionParticles = null, explosionVelocities = [], shockwaves = [];
+        let bouquetPivot, bouquetGroup, paperWrapGroup;
+        let bloomItems = [];
+        let letterGroup, letterHitMesh, letterGlowSprite;
+        let bgStars, magicDust, fallingPetals = [];
+
+        // Cuerpos físicos dinámicos de todas las flores y nubes
+        let flowerBodies = []; // { mesh, stemMesh, restPos, pos, vel, radius, baseQuat, phase, delay, targetScale }
+
+        // Geometría matemática del cono del papel de florería
+        const KNOT_POS = new THREE.Vector3(0, -1.65, 0);
+        const LETTER_POS = new THREE.Vector3(0.0, 1.55, 1.58);
+        const LETTER_RADIUS = 0.80; // Espacio reservado para que nada atraviese el sobre
+
+        /**
+         * Radio interno exacto del papel de florería a una altura `y`.
+         * El papel se construye estrictamente por fuera de este radio (+margen),
+         * garantizando que ninguna flor, hoja o nube atraviese las paredes del papel.
+         */
+        function getPaperInnerRadius(y) {
+            const t = Math.max(0, Math.min(1.25, (y - KNOT_POS.y) / 3.4));
+            return 0.46 + Math.pow(t, 0.88) * 2.48;
+        }
+
+        // Control de cámara / interacción
+        let isDragging = false;
+        let pointerDownPos = { x: 0, y: 0 };
+        let prevPointerPos = { x: 0, y: 0 };
+        let targetRotY = 0, currentRotY = 0;
+        let targetRotX = 0.12, currentRotX = 0.12;
+        let velocityY = 0, velocityX = 0;
+        let lastInteractionTime = 0;
+
+        let baseCameraZ = 10.8;
+        let zoomFactor = 1.0;
+        let initialPinchDist = null;
+        let initialZoomFactor = 1.0;
+
+        // Vectores temporales reutilizables
+        const _v1 = new THREE.Vector3();
+        const _v2 = new THREE.Vector3();
+        const _up = new THREE.Vector3(0, 1, 0);
+
+        /* =========================================================================
+           INICIALIZACIÓN DE THREE.JS
+           ========================================================================= */
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            clock = new THREE.Clock();
+            raycaster = new THREE.Raycaster();
+            pointer = new THREE.Vector2();
+
+            scene = new THREE.Scene();
+
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
+            updateCameraDistance();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.16;
+            container.appendChild(renderer.domElement);
+
+            setupLights();
+            createStarfieldAndDust();
+            createInitialStar();
+            createBouquetWithPhysics();
+
+            setupEvents(renderer.domElement);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function updateCameraDistance() {
+            const aspect = window.innerWidth / window.innerHeight;
+            if (aspect < 0.65) {
+                baseCameraZ = 14.6;
+            } else if (aspect < 1.0) {
+                baseCameraZ = 12.6;
+            } else {
+                baseCameraZ = 10.8;
+            }
+            camera.position.set(0, 0.45, baseCameraZ * zoomFactor);
+            camera.lookAt(0, 0.28, 0);
+        }
+
+        function setupLights() {
+            const ambient = new THREE.AmbientLight(0xfff1e8, 0.38);
+            scene.add(ambient);
+
+            const hemiLight = new THREE.HemisphereLight(0xfff5ea, 0x3b2238, 0.88);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff2dc, 1.38);
+            dirLight.position.set(5, 9, 7);
+            scene.add(dirLight);
+
+            const rimLight = new THREE.PointLight(0xff8db3, 1.55, 26);
+            rimLight.position.set(-6, 4.5, -5);
+            scene.add(rimLight);
+
+            const goldLight = new THREE.PointLight(0xffd275, 1.3, 22);
+            goldLight.position.set(4.5, -1.2, 6.5);
+            scene.add(goldLight);
+        }
+
+        /* =========================================================================
+           FONDO ESTRELLADO Y POLVO MÁGICO DORADO
+           ========================================================================= */
+        function createStarfieldAndDust() {
+            const glowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,235,190,0.45)', 'rgba(255,200,150,0)');
+
+            const starCount = 320;
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                const r = 18 + Math.random() * 28;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                starPos[i * 3 + 2] = r * Math.cos(phi);
+            }
+            const starGeo = new THREE.BufferGeometry();
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            bgStars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+                size: 0.42,
+                map: glowTex,
+                transparent: true,
+                opacity: 0.85,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            }));
+            scene.add(bgStars);
+
+            const dustCount = 95;
+            const dustPos = new Float32Array(dustCount * 3);
+            for (let i = 0; i < dustCount; i++) {
+                dustPos[i * 3] = (Math.random() - 0.5) * 11;
+                dustPos[i * 3 + 1] = (Math.random() - 0.5) * 10;
+                dustPos[i * 3 + 2] = (Math.random() - 0.5) * 9;
+            }
+            const dustGeo = new THREE.BufferGeometry();
+            dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+            magicDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+                size: 0.24,
+                color: 0xffdf91,
+                map: glowTex,
+                transparent: true,
+                opacity: 0.78,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            }));
+            scene.add(magicDust);
+        }
+
+        /* =========================================================================
+           FASE 1: ESTRELLA 3D DORADA CON FACETAS CRISTALINAS
+           ========================================================================= */
+        function createInitialStar() {
+            starGroup = new THREE.Group();
+            starGroup.position.set(0, 0.1, 0);
+
+            const starMat = new THREE.MeshStandardMaterial({
+                color: 0xfff4d2,
+                emissive: 0xffc857,
+                emissiveIntensity: 0.92,
+                metalness: 0.65,
+                roughness: 0.14
+            });
+
+            const spikeGeo = new THREE.OctahedronGeometry(1, 0);
+
+            const spikeY = new THREE.Mesh(spikeGeo, starMat);
+            spikeY.scale.set(0.32, 1.38, 0.32);
+            starGroup.add(spikeY);
+
+            const spikeX = new THREE.Mesh(spikeGeo, starMat);
+            spikeX.scale.set(1.38, 0.32, 0.32);
+            starGroup.add(spikeX);
+
+            const spikeZ = new THREE.Mesh(spikeGeo, starMat);
+            spikeZ.scale.set(0.32, 0.32, 1.38);
+            starGroup.add(spikeZ);
+
+            const diagMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: 0xffe29a,
+                emissiveIntensity: 0.75,
+                metalness: 0.8,
+                roughness: 0.1
+            });
+            const diag1 = new THREE.Mesh(spikeGeo, diagMat);
+            diag1.scale.set(0.22, 0.88, 0.22);
+            diag1.rotation.z = Math.PI / 4;
+            starGroup.add(diag1);
+
+            const diag2 = new THREE.Mesh(spikeGeo, diagMat);
+            diag2.scale.set(0.22, 0.88, 0.22);
+            diag2.rotation.z = -Math.PI / 4;
+            starGroup.add(diag2);
+
+            const haloTex = createGlowTexture('rgba(255,255,245,0.95)', 'rgba(255,215,120,0.42)', 'rgba(255,160,90,0)');
+            const haloSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: haloTex,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            haloSprite.scale.set(4.9, 4.9, 1);
+            starGroup.add(haloSprite);
+
+            const orbitCount = 65;
+            const orbitPos = new Float32Array(orbitCount * 3);
+            for (let i = 0; i < orbitCount; i++) {
+                const angle = (i / orbitCount) * Math.PI * 2;
+                const radius = 1.4 + Math.random() * 0.9;
+                orbitPos[i * 3] = Math.cos(angle) * radius;
+                orbitPos[i * 3 + 1] = (Math.random() - 0.5) * 0.9;
+                orbitPos[i * 3 + 2] = Math.sin(angle) * radius;
+            }
+            const orbitGeo = new THREE.BufferGeometry();
+            orbitGeo.setAttribute('position', new THREE.BufferAttribute(orbitPos, 3));
+            starOrbitParticles = new THREE.Points(orbitGeo, new THREE.PointsMaterial({
+                size: 0.22,
+                color: 0xffe8a3,
+                map: haloTex,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            starGroup.add(starOrbitParticles);
+
+            // Área táctil amplia para móviles
+            starHitMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(2.15, 16, 16),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            starGroup.add(starHitMesh);
+
+            scene.add(starGroup);
+        }
+
+        /* =========================================================================
+           EXPLOSIÓN MÁGICA DE LA ESTRELLA Y REINICIO
+           ========================================================================= */
+        function triggerStarExplosion() {
+            if (appState !== 'STAR') return;
+            appState = 'EXPLODING';
+            stateTime = 0;
+
+            document.getElementById('intro-title').classList.add('hidden-prompt');
+            document.getElementById('intro-sub').style.opacity = '0';
+
+            const flash = document.getElementById('flash-overlay');
+            flash.style.opacity = '0.9';
+            setTimeout(() => { flash.style.opacity = '0'; }, 280);
+
+            const count = 260;
+            const pos = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            explosionVelocities = [];
+
+            const palette = [
+                new THREE.Color(0xfff5d6),
+                new THREE.Color(0xffd24c),
+                new THREE.Color(0xffa6c1),
+                new THREE.Color(0xffffff)
+            ];
+
+            for (let i = 0; i < count; i++) {
+                pos[i * 3] = 0;
+                pos[i * 3 + 1] = 0.1;
+                pos[i * 3 + 2] = 0;
+
+                const speed = 2.6 + Math.random() * 7.4;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                explosionVelocities.push(new THREE.Vector3(
+                    speed * Math.sin(phi) * Math.cos(theta),
+                    speed * Math.sin(phi) * Math.sin(theta),
+                    speed * Math.cos(phi)
+                ));
+
+                const c = palette[Math.floor(Math.random() * palette.length)];
+                colors[i * 3] = c.r;
+                colors[i * 3 + 1] = c.g;
+                colors[i * 3 + 2] = c.b;
+            }
+
+            const expGeo = new THREE.BufferGeometry();
+            expGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            expGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const sparkTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,225,160,0.6)', 'rgba(255,180,120,0)');
+            explosionParticles = new THREE.Points(expGeo, new THREE.PointsMaterial({
+                size: 0.38,
+                map: sparkTex,
+                vertexColors: true,
+                transparent: true,
+                opacity: 1,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            scene.add(explosionParticles);
+
+            for (let i = 0; i < 2; i++) {
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(0.1, 0.28, 48),
+                    new THREE.MeshBasicMaterial({
+                        color: i === 0 ? 0xffe4a0 : 0xffb3cc,
+                        side: THREE.DoubleSide,
+                        transparent: true,
+                        opacity: 0.85,
+                        blending: THREE.AdditiveBlending
+                    })
+                );
+                ring.position.set(0, 0.1, 0);
+                ring.rotation.x = i === 0 ? 0 : Math.PI / 2.6;
+                ring.userData = { speed: 6.5 + i * 2.5 };
+                scene.add(ring);
+                shockwaves.push(ring);
+            }
+
+            // Resetear escalas para el florecimiento escalonado
+            for (let item of bloomItems) {
+                item.scale.setScalar(0.0001);
+            }
+            for (let b of flowerBodies) {
+                b.pos.copy(b.restPos);
+                b.vel.set(0, 0, 0);
+                b.mesh.scale.setScalar(0.0001);
+            }
+
+            starGroup.visible = false;
+            bouquetPivot.visible = true;
+            if (fallingPetals.length === 0) createFallingPetals();
+
+            setTimeout(() => {
+                appState = 'BOUQUET';
+                document.getElementById('bouquet-ui').style.opacity = '1';
+                const topCtrl = document.getElementById('top-controls');
+                topCtrl.style.opacity = '1';
+                topCtrl.style.pointerEvents = 'auto';
+            }, 850);
+        }
+
+        function resetToStar() {
+            closeLetterModal();
+            appState = 'STAR';
+            stateTime = 0;
+            bouquetPivot.visible = false;
+            starGroup.visible = true;
+
+            document.getElementById('intro-title').classList.remove('hidden-prompt');
+            document.getElementById('intro-sub').style.opacity = '1';
+            document.getElementById('bouquet-ui').style.opacity = '0';
+            const topCtrl = document.getElementById('top-controls');
+            topCtrl.style.opacity = '0';
+            topCtrl.style.pointerEvents = 'none';
+
+            targetRotY = 0;
+            targetRotX = 0.12;
+            zoomFactor = 1.0;
+            updateCameraDistance();
+        }
+
+        /* =========================================================================
+           CONSTRUCTORES DE FLORES 3D: GIRASOLES, TULIPANES, NUBES Y ROSAS
+           ========================================================================= */
+        function createCurvedPetalGeometry(width = 0.52, height = 0.65, cupDepth = 0.15) {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.bezierCurveTo(-width * 0.65, height * 0.25, -width * 0.6, height * 0.85, 0, height);
+            shape.bezierCurveTo(width * 0.6, height * 0.85, width * 0.65, height * 0.25, 0, 0);
+
+            const geo = new THREE.ShapeGeometry(shape, 7);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const normY = y / height;
+                const z = Math.sin(normY * Math.PI) * cupDepth - (x * x) * 0.42;
+                pos.setZ(i, z);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        /**
+         * Geometría puntiaguda y curvada para pétalos de Girasol
+         */
+        function createSunflowerPetalGeometry() {
+            const w = 0.17, h = 0.46;
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.bezierCurveTo(-w * 0.9, h * 0.22, -w * 0.72, h * 0.72, 0, h);
+            shape.bezierCurveTo(w * 0.72, h * 0.72, w * 0.9, h * 0.22, 0, 0);
+
+            const geo = new THREE.ShapeGeometry(shape, 7);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const normY = y / h;
+                // Ligera curvatura natural hacia atrás en la punta
+                const z = Math.sin(normY * Math.PI * 0.85) * 0.055 - normY * normY * 0.075 - (x * x) * 0.55;
+                pos.setZ(i, z);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        /**
+         * Geometría cóncava en forma de copa para pétalos de Tulipán
+         */
+        function createTulipPetalGeometry() {
+            const w = 0.28, h = 0.62;
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.bezierCurveTo(-w * 0.92, h * 0.22, -w * 0.88, h * 0.82, 0, h);
+            shape.bezierCurveTo(w * 0.88, h * 0.82, w * 0.92, h * 0.22, 0, 0);
+
+            const geo = new THREE.ShapeGeometry(shape, 8);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const normY = y / h;
+                // Forma de copa que se curva suavemente hacia adentro
+                const cup = Math.sin(normY * Math.PI) * 0.16;
+                const edgeCurve = (x * x) * 1.1;
+                pos.setZ(i, cup - edgeCurve);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // Caché compartida de materiales y geometrías para 60 FPS fluidos
+        const SharedAssets = {};
+
+        /**
+         * 1. GIRASOL 3D PROTAGONISTA
+         * Centro oscuro en espiral de semillas + doble corona de pétalos dorados
+         */
+        function buildSunflower(scale = 1.0) {
+            if (!SharedAssets.sunflower) {
+                SharedAssets.sunflower = {
+                    centerMat: new THREE.MeshStandardMaterial({
+                        map: createSunflowerCenterTexture(),
+                        roughness: 0.78,
+                        metalness: 0.05
+                    }),
+                    petalMatInner: new THREE.MeshStandardMaterial({
+                        map: createPetalTexture('#b85d0b', '#f5b811', '#ffe752'),
+                        roughness: 0.42,
+                        metalness: 0.04,
+                        side: THREE.DoubleSide
+                    }),
+                    petalMatOuter: new THREE.MeshStandardMaterial({
+                        map: createPetalTexture('#9e4c08', '#ebb00c', '#ffdd40'),
+                        roughness: 0.45,
+                        metalness: 0.04,
+                        side: THREE.DoubleSide
+                    }),
+                    sepalMat: new THREE.MeshStandardMaterial({ color: 0x2a592e, roughness: 0.65 }),
+                    petalGeo: createSunflowerPetalGeometry()
+                };
+            }
+            const A = SharedAssets.sunflower;
+            const flower = new THREE.Group();
+
+            // Disco central con relieve sutil
+            const centerGeo = new THREE.SphereGeometry(0.28, 20, 14);
+            const center = new THREE.Mesh(centerGeo, A.centerMat);
+            center.scale.set(1, 0.36, 1);
+            center.position.y = 0.05;
+            flower.add(center);
+
+            // Base verde (cáliz) trasera
+            const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.22, 12), A.sepalMat);
+            calyx.rotation.x = Math.PI;
+            calyx.position.y = -0.07;
+            flower.add(calyx);
+
+            // Doble corona de pétalos dorados puntiagudos
+            const rings = [
+                { count: 16, r: 0.24, tilt: 1.18, y: 0.04, mat: A.petalMatInner, s: 0.94 },
+                { count: 18, r: 0.26, tilt: 1.40, y: 0.00, mat: A.petalMatOuter, s: 1.04 }
+            ];
+            rings.forEach((ring, rIdx) => {
+                for (let i = 0; i < ring.count; i++) {
+                    const angle = (i / ring.count) * Math.PI * 2 + rIdx * 0.18;
+                    const p = new THREE.Mesh(A.petalGeo, ring.mat);
+                    p.scale.setScalar(ring.s);
+                    p.position.set(Math.cos(angle) * ring.r, ring.y, Math.sin(angle) * ring.r);
+                    p.rotation.order = 'YXZ';
+                    p.rotation.y = -angle + Math.PI / 2;
+                    p.rotation.x = ring.tilt;
+                    flower.add(p);
+                }
+            });
+
+            flower.scale.setScalar(scale);
+            return { mesh: flower, boundingRadius: 0.64 * scale };
+        }
+
+        /**
+         * 2. TULIPÁN 3D EN FORMA DE COPA
+         * 6 pétalos curvos traslapados + estambres sutiles + hojas alargadas
+         */
+        function buildTulip(colorKey, scale = 1.0) {
+            if (!SharedAssets.tulipGeo) {
+                SharedAssets.tulipGeo = createTulipPetalGeometry();
+                SharedAssets.tulipLeafGeo = createCurvedPetalGeometry(0.22, 0.95, 0.08);
+                SharedAssets.tulipLeafMat = new THREE.MeshStandardMaterial({
+                    map: createPetalTexture('#1a4a2e', '#2f7a4d', '#58a675'),
+                    roughness: 0.45,
+                    side: THREE.DoubleSide
+                });
+                SharedAssets.stamenMat = new THREE.MeshStandardMaterial({
+                    color: 0xffd75e,
+                    emissive: 0x7a5500,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.35
+                });
+                SharedAssets.tulipMats = {
+                    pink:     new THREE.MeshStandardMaterial({ map: createPetalTexture('#c95b7e', '#f59ab8', '#ffe3ec'), roughness: 0.38, side: THREE.DoubleSide }),
+                    coral:    new THREE.MeshStandardMaterial({ map: createPetalTexture('#c74b3a', '#f7856d', '#ffd4c7'), roughness: 0.38, side: THREE.DoubleSide }),
+                    yellow:   new THREE.MeshStandardMaterial({ map: createPetalTexture('#d69c29', '#fce074', '#fff7cc'), roughness: 0.38, side: THREE.DoubleSide }),
+                    lavender: new THREE.MeshStandardMaterial({ map: createPetalTexture('#6e4da3', '#b395e6', '#ebe0ff'), roughness: 0.38, side: THREE.DoubleSide }),
+                    cream:    new THREE.MeshStandardMaterial({ map: createPetalTexture('#d9c2a3', '#f7ead7', '#ffffff'), roughness: 0.38, side: THREE.DoubleSide })
+                };
+            }
+
+            const mat = SharedAssets.tulipMats[colorKey] || SharedAssets.tulipMats.pink;
+            const tulip = new THREE.Group();
+
+            // 3 pétalos internos más cerrados
+            for (let i = 0; i < 3; i++) {
+                const angle = (i / 3) * Math.PI * 2;
+                const p = new THREE.Mesh(SharedAssets.tulipGeo, mat);
+                p.position.set(Math.cos(angle) * 0.06, 0, Math.sin(angle) * 0.06);
+                p.rotation.order = 'YXZ';
+                p.rotation.y = -angle + Math.PI / 2;
+                p.rotation.x = 0.16;
+                p.scale.setScalar(0.95);
+                tulip.add(p);
+            }
+
+            // 3 pétalos externos traslapados
+            for (let i = 0; i < 3; i++) {
+                const angle = (i / 3) * Math.PI * 2 + Math.PI / 3;
+                const p = new THREE.Mesh(SharedAssets.tulipGeo, mat);
+                p.position.set(Math.cos(angle) * 0.09, -0.02, Math.sin(angle) * 0.09);
+                p.rotation.order = 'YXZ';
+                p.rotation.y = -angle + Math.PI / 2;
+                p.rotation.x = 0.28;
+                p.scale.setScalar(1.03);
+                tulip.add(p);
+            }
+
+            // Estambres sutiles en el interior
+            for (let i = 0; i < 3; i++) {
+                const a = (i / 3) * Math.PI * 2;
+                const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.01, 0.24, 5), SharedAssets.stamenMat);
+                st.position.set(Math.cos(a) * 0.04, 0.16, Math.sin(a) * 0.04);
+                tulip.add(st);
+            }
+
+            // 2 hojas alargadas abrazando la base del tulipán
+            for (let i = 0; i < 2; i++) {
+                const a = i * Math.PI + 0.5;
+                const leaf = new THREE.Mesh(SharedAssets.tulipLeafGeo, SharedAssets.tulipLeafMat);
+                leaf.position.set(Math.cos(a) * 0.06, -0.42, Math.sin(a) * 0.06);
+                leaf.rotation.order = 'YXZ';
+                leaf.rotation.y = -a + Math.PI / 2;
+                leaf.rotation.x = 0.26;
+                tulip.add(leaf);
+            }
+
+            tulip.scale.setScalar(scale);
+            return { mesh: tulip, boundingRadius: 0.42 * scale };
+        }
+
+        /**
+         * 3. FLORES NUBE / GYPSOPHILA (RAMITAS ESPONJOSAS CON DIMINUTAS FLORES BLANCAS)
+         */
+        function buildGypsophilaCluster(scale = 1.0) {
+            if (!SharedAssets.gypso) {
+                SharedAssets.gypso = {
+                    stemMat: new THREE.MeshStandardMaterial({ color: 0x3b6e4c, roughness: 0.7 }),
+                    blossomGeo: new THREE.SphereGeometry(0.045, 7, 7),
+                    blossomMat: new THREE.MeshStandardMaterial({
+                        color: 0xffffff,
+                        emissive: 0xfff7e6,
+                        emissiveIntensity: 0.6,
+                        roughness: 0.22
+                    })
+                };
+            }
+            const G = SharedAssets.gypso;
+            const cluster = new THREE.Group();
+
+            // 3 ramificaciones delicadas
+            const branches = 3;
+            for (let b = 0; b < branches; b++) {
+                const bAngle = (b / branches) * Math.PI * 2 + Math.random() * 0.5;
+                const branchStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.45, 5), G.stemMat);
+                branchStem.position.set(Math.cos(bAngle) * 0.07, 0.02, Math.sin(bAngle) * 0.07);
+                branchStem.rotation.z = -Math.cos(bAngle) * 0.35;
+                branchStem.rotation.x = Math.sin(bAngle) * 0.35;
+                cluster.add(branchStem);
+
+                // Racimos de florecitas blancas esponjosas (nubes)
+                for (let k = 0; k < 6; k++) {
+                    const puff = new THREE.Mesh(G.blossomGeo, G.blossomMat);
+                    const pa = Math.random() * Math.PI * 2;
+                    const pr = 0.06 + Math.random() * 0.19;
+                    const py = 0.08 + Math.random() * 0.26;
+                    puff.position.set(Math.cos(pa) * pr, py, Math.sin(pa) * pr);
+                    puff.scale.setScalar(0.75 + Math.random() * 0.55);
+                    cluster.add(puff);
+                }
+            }
+
+            cluster.scale.setScalar(scale);
+            return { mesh: cluster, boundingRadius: 0.30 * scale };
+        }
+
+        /**
+         * 4. ROSAS COMPLEMENTARIAS MULTICAPA (CREMA, DURAZNO Y ROSA SUAVE)
+         */
+        function buildRose(colorKey, scale = 1.0) {
+            if (!SharedAssets.rose) {
+                SharedAssets.rose = {
+                    petalGeo: createCurvedPetalGeometry(0.42, 0.54, 0.15),
+                    mats: {
+                        cream: new THREE.MeshStandardMaterial({ map: createPetalTexture('#c9a882', '#f7e5cf', '#fffaf2'), roughness: 0.45, side: THREE.DoubleSide }),
+                        peach: new THREE.MeshStandardMaterial({ map: createPetalTexture('#c46854', '#f7a58d', '#ffe0d4'), roughness: 0.45, side: THREE.DoubleSide }),
+                        blush: new THREE.MeshStandardMaterial({ map: createPetalTexture('#b85c78', '#f29cb7', '#ffe0eb'), roughness: 0.45, side: THREE.DoubleSide })
+                    },
+                    centerMat: new THREE.MeshStandardMaterial({ color: 0xf2c97d, roughness: 0.4 })
+                };
+            }
+            const R = SharedAssets.rose;
+            const mat = R.mats[colorKey] || R.mats.cream;
+            const rose = new THREE.Group();
+
+            const layers = [5, 7, 8];
+            layers.forEach((count, layerIdx) => {
+                const tilt = 0.28 + layerIdx * 0.32;
+                const radius = 0.04 + layerIdx * 0.06;
+                const layerScale = 0.65 + layerIdx * 0.2;
+                for (let i = 0; i < count; i++) {
+                    const angle = (i / count) * Math.PI * 2 + layerIdx * 0.55;
+                    const petal = new THREE.Mesh(R.petalGeo, mat);
+                    petal.scale.setScalar(layerScale);
+                    petal.position.set(Math.cos(angle) * radius, layerIdx * -0.02, Math.sin(angle) * radius);
+                    petal.rotation.order = 'YXZ';
+                    petal.rotation.y = -angle + Math.PI / 2;
+                    petal.rotation.x = tilt;
+                    rose.add(petal);
+                }
+            });
+
+            const center = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), R.centerMat);
+            center.position.y = 0.09;
+            rose.add(center);
+
+            rose.scale.setScalar(scale);
+            return { mesh: rose, boundingRadius: 0.46 * scale };
+        }
+
+        function buildEucalyptusLeaf(scale = 1.0) {
+            if (!SharedAssets.eucGeo) {
+                SharedAssets.eucGeo = createCurvedPetalGeometry(0.34, 0.55, 0.09);
+                SharedAssets.eucMat = new THREE.MeshStandardMaterial({
+                    map: createPetalTexture('#103828', '#256e52', '#70ad96'),
+                    roughness: 0.42,
+                    side: THREE.DoubleSide
+                });
+            }
+            const leaf = new THREE.Mesh(SharedAssets.eucGeo, SharedAssets.eucMat);
+            leaf.scale.setScalar(scale);
+            return leaf;
+        }
+
+        /* =========================================================================
+           CONSTRUCCIÓN DEL RAMO CON SOLVER FÍSICO DE COLISIONES (CERO INTERSECCIONES)
+           ========================================================================= */
+        function createBouquetWithPhysics() {
+            bouquetPivot = new THREE.Group();
+            bouquetPivot.visible = false;
+            bouquetPivot.position.set(0, -0.35, 0);
+
+            bouquetGroup = new THREE.Group();
+            bouquetPivot.add(bouquetGroup);
+
+            // 1. PAPEL DE FLORERÍA PLISADO ESTILO COREANO (CREMA/BEIGE CON BORDE DORADO)
+            paperWrapGroup = new THREE.Group();
+            bouquetGroup.add(paperWrapGroup);
+
+            const paperCreamMat = new THREE.MeshStandardMaterial({
+                map: createKoreanPaperTexture('#f9f0e3', '#e6d0b5'),
+                roughness: 0.62,
+                metalness: 0.06,
+                transparent: true,
+                opacity: 0.96,
+                side: THREE.DoubleSide
+            });
+
+            const paperWarmMat = new THREE.MeshStandardMaterial({
+                map: createKoreanPaperTexture('#f5e5d5', '#dec0a4'),
+                roughness: 0.6,
+                metalness: 0.06,
+                transparent: true,
+                opacity: 0.93,
+                side: THREE.DoubleSide
+            });
+
+            function createPleatedPaperSheet(thetaStart, thetaLength, yBottom, yTop, radialOffset, waveAmp) {
+                const segU = 16;
+                const segV = 14;
+                const geo = new THREE.PlaneGeometry(1, 1, segU, segV);
+                const pos = geo.attributes.position;
+
+                for (let i = 0; i < pos.count; i++) {
+                    const u = pos.getX(i) + 0.5;
+                    const v = pos.getY(i) + 0.5;
+                    const angle = thetaStart + u * thetaLength;
+                    const topWave = Math.sin(u * Math.PI) * 0.26 + Math.sin(u * Math.PI * 5) * 0.06;
+                    const y = yBottom + v * ((yTop + topWave * v) - yBottom);
+                    const pleat = Math.sin(u * Math.PI * 4) * waveAmp * v;
+                    // Estrictamente por fuera de getPaperInnerRadius(y)
+                    const r = getPaperInnerRadius(y) + radialOffset + pleat;
+
+                    pos.setXYZ(i, Math.cos(angle) * r, y, Math.sin(angle) * r);
+                }
+                geo.computeVertexNormals();
+                return geo;
+            }
+
+            // Cono base interior
+            const baseCone = new THREE.Mesh(
+                createPleatedPaperSheet(0, Math.PI * 2, -2.55, 1.48, 0.08, 0.03),
+                paperCreamMat
+            );
+            paperWrapGroup.add(baseCone);
+            registerBloomItem(baseCone, 0.0);
+
+            // 8 láminas plisadas envolventes estilo coreano
+            const wrapCount = 8;
+            for (let i = 0; i < wrapCount; i++) {
+                const centerAngle = (i / wrapCount) * Math.PI * 2;
+                const isBack = Math.sin(centerAngle) < 0.15;
+                const yTop = isBack ? 2.65 : 1.58;
+                const offset = isBack ? (0.20 + (i % 2) * 0.08) : (0.14 + (i % 2) * 0.07);
+                const sheet = new THREE.Mesh(
+                    createPleatedPaperSheet(centerAngle - 0.68, 1.36, -2.55, yTop, offset, 0.075),
+                    i % 2 === 0 ? paperCreamMat : paperWarmMat
+                );
+                paperWrapGroup.add(sheet);
+                registerBloomItem(sheet, 0.04 + i * 0.025);
+            }
+
+            // 2. MOÑO DE LISTÓN SATINADO ELEGANTE
+            const ribbonGroup = new THREE.Group();
+            const knotR = getPaperInnerRadius(KNOT_POS.y) + 0.16;
+            ribbonGroup.position.set(0, KNOT_POS.y, knotR);
+            const ribbonMat = new THREE.MeshStandardMaterial({
+                color: 0xb8354b,
+                emissive: 0x3b0914,
+                roughness: 0.26,
+                metalness: 0.24,
+                side: THREE.DoubleSide
+            });
+
+            const band = new THREE.Mesh(new THREE.TorusGeometry(knotR, 0.085, 12, 32), ribbonMat);
+            band.rotation.x = Math.PI / 2;
+            band.position.set(0, 0, -knotR);
+            ribbonGroup.add(band);
+
+            const knot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 14), ribbonMat);
+            knot.scale.set(1.1, 0.9, 0.8);
+            ribbonGroup.add(knot);
+
+            for (let side of [-1, 1]) {
+                const loop = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.085, 12, 24), ribbonMat);
+                loop.scale.set(1.35, 0.72, 0.55);
+                loop.position.set(side * 0.40, 0.04, 0.05);
+                loop.rotation.z = side * 0.22;
+                loop.rotation.y = side * -0.25;
+                ribbonGroup.add(loop);
+
+                const tailGeo = new THREE.PlaneGeometry(0.22, 1.2, 4, 10);
+                const tPos = tailGeo.attributes.position;
+                for (let k = 0; k < tPos.count; k++) {
+                    tPos.setZ(k, Math.sin(tPos.getY(k) * 3.5) * 0.07);
+                }
+                tailGeo.computeVertexNormals();
+                const tail = new THREE.Mesh(tailGeo, ribbonMat);
+                tail.position.set(side * 0.23, -0.64, 0.06);
+                tail.rotation.z = side * 0.24;
+                ribbonGroup.add(tail);
+            }
+
+            bouquetGroup.add(ribbonGroup);
+            registerBloomItem(ribbonGroup, 0.16);
+
+            // 3. COMPOSICIÓN FLORAL: 6 GIRASOLES, 10 TULIPANES, 8 ROSAS Y 14 NUBES (38 CUERPOS FÍSICOS)
+            const specs = [
+                // 6 Girasoles protagonistas
+                ...Array.from({ length: 6 }, (_, i) => ({ kind: 'sunflower', scale: 0.92 + (i % 2) * 0.08 })),
+                // 10 Tulipanes elegantes en colores armoniosos
+                { kind: 'tulip', color: 'pink', scale: 0.96 },
+                { kind: 'tulip', color: 'coral', scale: 0.98 },
+                { kind: 'tulip', color: 'yellow', scale: 0.94 },
+                { kind: 'tulip', color: 'lavender', scale: 0.96 },
+                { kind: 'tulip', color: 'cream', scale: 0.95 },
+                { kind: 'tulip', color: 'pink', scale: 0.92 },
+                { kind: 'tulip', color: 'coral', scale: 0.94 },
+                { kind: 'tulip', color: 'yellow', scale: 0.96 },
+                { kind: 'tulip', color: 'lavender', scale: 0.92 },
+                { kind: 'tulip', color: 'cream', scale: 0.96 },
+                // 8 Rosas complementarias
+                { kind: 'rose', color: 'cream', scale: 0.85 },
+                { kind: 'rose', color: 'peach', scale: 0.88 },
+                { kind: 'rose', color: 'blush', scale: 0.86 },
+                { kind: 'rose', color: 'cream', scale: 0.84 },
+                { kind: 'rose', color: 'peach', scale: 0.86 },
+                { kind: 'rose', color: 'blush', scale: 0.85 },
+                { kind: 'rose', color: 'cream', scale: 0.88 },
+                { kind: 'rose', color: 'peach', scale: 0.84 },
+                // 14 Ramitas de Flores Nube (Gypsophila)
+                ...Array.from({ length: 14 }, (_, i) => ({ kind: 'gypso', scale: 0.95 + (i % 3) * 0.12 }))
+            ];
+
+            const stemGeo = new THREE.CylinderGeometry(0.026, 0.020, 1, 6);
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x265938, roughness: 0.7 });
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+            specs.forEach((spec, i) => {
+                const t = i / (specs.length - 1);
+                const inclination = Math.acos(1 - t * 0.76);
+                const azimuth = i * goldenAngle;
+
+                const rX = 2.05, rY = 1.42, rZ = 2.00;
+                const pos = new THREE.Vector3(
+                    Math.sin(inclination) * Math.cos(azimuth) * rX,
+                    Math.cos(inclination) * rY + 0.90,
+                    Math.sin(inclination) * Math.sin(azimuth) * rZ
+                );
+
+                let built;
+                if (spec.kind === 'sunflower') built = buildSunflower(spec.scale);
+                else if (spec.kind === 'tulip') built = buildTulip(spec.color, spec.scale);
+                else if (spec.kind === 'rose') built = buildRose(spec.color, spec.scale);
+                else built = buildGypsophilaCluster(spec.scale);
+
+                const stemMesh = new THREE.Mesh(stemGeo, stemMat);
+                bouquetGroup.add(stemMesh);
+                bouquetGroup.add(built.mesh);
+
+                flowerBodies.push({
+                    mesh: built.mesh,
+                    stemMesh,
+                    kind: spec.kind,
+                    restPos: pos.clone(),
+                    pos: pos.clone(),
+                    vel: new THREE.Vector3(),
+                    radius: built.boundingRadius,
+                    baseQuat: new THREE.Quaternion(),
+                    phase: Math.random() * Math.PI * 2,
+                    delay: 0.14 + t * 0.54,
+                    targetScale: built.mesh.scale.clone()
+                });
+            });
+
+            // 4. SOLVER FÍSICO ITERATIVO INICIAL (165 ITERACIONES)
+            // Garantiza CERO intersecciones entre flores, con la carta y con el papel
+            runInitialPhysicsSolver(165);
+
+            // Fijar orientación natural y tallos tras la relajación física
+            for (let b of flowerBodies) {
+                b.restPos.copy(b.pos);
+                b.mesh.position.copy(b.pos);
+                const lookTarget = new THREE.Vector3(b.pos.x * 2.1, b.pos.y + 1.35, b.pos.z * 2.1);
+                b.mesh.lookAt(lookTarget);
+                b.mesh.rotateX(Math.PI / 2);
+                b.baseQuat.copy(b.mesh.quaternion);
+                updateStemTransform(b);
+            }
+
+            // 5. FOLLAJE DE EUCALIPTO CONTENIDO ESTRICTAMENTE DENTRO DEL PAPEL
+            for (let i = 0; i < 18; i++) {
+                const angle = (i / 18) * Math.PI * 2 + 0.14;
+                const y = 1.08 + (i % 3) * 0.22;
+                const maxR = getPaperInnerRadius(y) - 0.30;
+                const lx = Math.cos(angle) * maxR;
+                const lz = Math.sin(angle) * maxR;
+
+                if (Math.hypot(lx - LETTER_POS.x, y - LETTER_POS.y, lz - LETTER_POS.z) < LETTER_RADIUS + 0.28) {
+                    continue;
+                }
+
+                const leaf = buildEucalyptusLeaf(0.88 + (i % 2) * 0.18);
+                leaf.position.set(lx, y, lz);
+                leaf.rotation.y = -angle + Math.PI / 2;
+                leaf.rotation.x = 0.42;
+                bouquetGroup.add(leaf);
+                registerBloomItem(leaf, 0.24 + (i / 18) * 0.35);
+            }
+
+            // 6. CARTA 3D EN SU HUECO FÍSICO RESERVADO
+            createLetterInBouquet();
+
+            scene.add(bouquetPivot);
+        }
+
+        /**
+         * Solver iterativo de colisiones esfera-esfera, carta y pared interna del papel
+         */
+        function runInitialPhysicsSolver(iterations) {
+            const margin = 0.045;
+            const n = flowerBodies.length;
+
+            for (let iter = 0; iter < iterations; iter++) {
+                // a) Colisiones flor vs flor
+                for (let i = 0; i < n; i++) {
+                    const a = flowerBodies[i];
+                    for (let j = i + 1; j < n; j++) {
+                        const b = flowerBodies[j];
+                        _v1.subVectors(b.pos, a.pos);
+                        const dist = _v1.length();
+                        const minDist = a.radius + b.radius + margin;
+
+                        if (dist < minDist) {
+                            if (dist < 0.0001) _v1.set(Math.random() - 0.5, 0.5, Math.random() - 0.5).normalize();
+                            else _v1.divideScalar(dist);
+
+                            const overlap = (minDist - dist) * 0.52;
+                            a.pos.addScaledVector(_v1, -overlap);
+                            b.pos.addScaledVector(_v1, overlap);
+                        }
+                    }
+                }
+
+                // b) Colisiones con la carta 3D y contención estricta contra el cono del papel
+                for (let i = 0; i < n; i++) {
+                    const f = flowerBodies[i];
+
+                    // Espacio libre para el sobre 3D
+                    _v1.subVectors(f.pos, LETTER_POS);
+                    const dLetter = _v1.length();
+                    const minLetterDist = f.radius + LETTER_RADIUS + 0.08;
+                    if (dLetter < minLetterDist) {
+                        if (dLetter < 0.0001) _v1.set(0, 1, -0.5).normalize();
+                        else _v1.divideScalar(dLetter);
+                        f.pos.addScaledVector(_v1, minLetterDist - dLetter);
+                    }
+
+                    // Límites verticales del domo floral
+                    if (f.pos.y < 0.90) f.pos.y = 0.90;
+                    if (f.pos.y > 2.55) f.pos.y = 2.55;
+
+                    // Contención estricta dentro del radio interior del papel R_paper(y)
+                    const maxAllowedR = Math.max(0.22, getPaperInnerRadius(f.pos.y) - f.radius - 0.07);
+                    const radialDist = Math.hypot(f.pos.x, f.pos.z);
+                    if (radialDist > maxAllowedR) {
+                        const scaleBack = maxAllowedR / radialDist;
+                        f.pos.x *= scaleBack;
+                        f.pos.z *= scaleBack;
+                        f.pos.y += 0.015;
+                    }
+                }
+            }
+        }
+
+        function updateStemTransform(body) {
+            _v1.subVectors(body.pos, KNOT_POS);
+            const len = _v1.length();
+            if (len < 0.01) return;
+
+            body.stemMesh.position.copy(KNOT_POS).addScaledVector(_v1, 0.5);
+            body.stemMesh.scale.set(1, len, 1);
+            body.stemMesh.quaternion.setFromUnitVectors(_up, _v1.normalize());
+        }
+
+        function registerBloomItem(obj, delay) {
+            obj.userData.targetScale = obj.scale.clone();
+            obj.userData.bloomDelay = delay;
+            obj.scale.setScalar(0.0001);
+            bloomItems.push(obj);
+        }
+
+        /* =========================================================================
+           CARTA 3D CON SELLO DE CORAZÓN ROJO ENTRE LAS FLORES
+           ========================================================================= */
+        function createLetterInBouquet() {
+            letterGroup = new THREE.Group();
+            letterGroup.position.copy(LETTER_POS);
+            letterGroup.rotation.set(-0.2, 0.05, -0.06);
+
+            const envW = 1.12, envH = 0.76, envD = 0.06;
+            const envBody = new THREE.Mesh(
+                new THREE.BoxGeometry(envW, envH, envD),
+                new THREE.MeshStandardMaterial({
+                    color: 0xfff6e8,
+                    emissive: 0x4a3520,
+                    emissiveIntensity: 0.18,
+                    roughness: 0.45,
+                    metalness: 0.05
+                })
+            );
+            letterGroup.add(envBody);
+
+            const borderFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(envW + 0.04, envH + 0.04, envD - 0.02),
+                new THREE.MeshStandardMaterial({
+                    color: 0xe6be6a,
+                    emissive: 0x8a6018,
+                    emissiveIntensity: 0.35,
+                    metalness: 0.8,
+                    roughness: 0.2
+                })
+            );
+            letterGroup.add(borderFrame);
+
+            const flapShape = new THREE.Shape();
+            flapShape.moveTo(-envW / 2, envH / 2);
+            flapShape.lineTo(envW / 2, envH / 2);
+            flapShape.lineTo(0, -0.05);
+            flapShape.closePath();
+            const flap = new THREE.Mesh(
+                new THREE.ShapeGeometry(flapShape),
+                new THREE.MeshStandardMaterial({ color: 0xf7e8d2, roughness: 0.5, side: THREE.DoubleSide })
+            );
+            flap.position.z = envD / 2 + 0.008;
+            letterGroup.add(flap);
+
+            // Sello de lacre en forma de corazón rojo
+            const heartShape = new THREE.Shape();
+            heartShape.moveTo(0, -0.1);
+            heartShape.bezierCurveTo(0.14, 0.02, 0.15, 0.14, 0.07, 0.16);
+            heartShape.bezierCurveTo(0.02, 0.17, 0, 0.11, 0, 0.09);
+            heartShape.bezierCurveTo(0, 0.11, -0.02, 0.17, -0.07, 0.16);
+            heartShape.bezierCurveTo(-0.15, 0.14, -0.14, 0.02, 0, -0.1);
+
+            const heartSeal = new THREE.Mesh(
+                new THREE.ExtrudeGeometry(heartShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 3 }),
+                new THREE.MeshStandardMaterial({
+                    color: 0xc91c34,
+                    emissive: 0x5c0713,
+                    emissiveIntensity: 0.4,
+                    roughness: 0.25,
+                    metalness: 0.15
+                })
+            );
+            heartSeal.position.set(0, -0.02, envD / 2 + 0.015);
+            letterGroup.add(heartSeal);
+
+            const glowTex = createGlowTexture('rgba(255,240,200,0.85)', 'rgba(255,205,120,0.32)', 'rgba(255,180,100,0)');
+            letterGlowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: glowTex,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            letterGlowSprite.scale.set(2.05, 1.55, 1);
+            letterGlowSprite.position.z = -0.08;
+            letterGroup.add(letterGlowSprite);
+
+            letterHitMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(1.75, 1.35, 0.9),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            letterGroup.add(letterHitMesh);
+
+            bouquetGroup.add(letterGroup);
+            registerBloomItem(letterGroup, 0.72);
+        }
+
+        /* =========================================================================
+           PÉTALOS MÁGICOS FLOTANTES EN EL AIRE
+           ========================================================================= */
+        function createFallingPetals() {
+            const petalGeo = createCurvedPetalGeometry(0.17, 0.23, 0.05);
+            const colors = [0xffd84d, 0xf7a1bd, 0xfff5e4, 0xc3a6f0, 0xff9b85];
+
+            for (let i = 0; i < 28; i++) {
+                const p = new THREE.Mesh(
+                    petalGeo,
+                    new THREE.MeshStandardMaterial({
+                        color: colors[i % colors.length],
+                        roughness: 0.5,
+                        side: THREE.DoubleSide,
+                        transparent: true,
+                        opacity: 0.85
+                    })
+                );
+                p.position.set(
+                    (Math.random() - 0.5) * 11,
+                    3 + Math.random() * 8,
+                    (Math.random() - 0.5) * 8
+                );
+                p.userData = {
+                    speedY: 0.35 + Math.random() * 0.45,
+                    swayAmp: 0.4 + Math.random() * 0.6,
+                    swayFreq: 0.8 + Math.random() * 1.2,
+                    rotSpeedX: (Math.random() - 0.5) * 1.5,
+                    rotSpeedY: (Math.random() - 0.5) * 1.5,
+                    phase: Math.random() * Math.PI * 2
+                };
+                scene.add(p);
+                fallingPetals.push(p);
+            }
+        }
+
+        /* =========================================================================
+           FÍSICAS DINÁMICAS EN TIEMPO REAL (MASA-RESORTE + COLISIONES VIVAS)
+           ========================================================================= */
+        function stepLiveFlowerPhysics(dt, elapsed) {
+            const kSpring = 36.0;
+            const damping = Math.pow(0.12, dt);
+            const n = flowerBodies.length;
+
+            // 1. Integración de fuerzas: resorte + brisa + inercia de rotación
+            for (let i = 0; i < n; i++) {
+                const f = flowerBodies[i];
+
+                _v1.subVectors(f.restPos, f.pos).multiplyScalar(kSpring);
+
+                // Brisa orgánica suave
+                _v1.x += Math.sin(elapsed * 1.4 + f.phase) * 0.34;
+                _v1.z += Math.cos(elapsed * 1.2 + f.phase * 1.3) * 0.34;
+                _v1.y += Math.sin(elapsed * 1.7 + f.phase) * 0.16;
+
+                // Inercia tangencial al rotar rápido el ramo
+                const heightFactor = Math.max(0.2, (f.pos.y - KNOT_POS.y) * 0.45);
+                _v1.x -= velocityY * 18.0 * heightFactor;
+                _v1.z += velocityX * 14.0 * heightFactor;
+
+                f.vel.addScaledVector(_v1, dt);
+                f.vel.multiplyScalar(damping);
+                f.pos.addScaledVector(f.vel, dt);
+            }
+
+            // 2. Resolución de colisiones en vivo (2 sub-pasos)
+            for (let pass = 0; pass < 2; pass++) {
+                for (let i = 0; i < n; i++) {
+                    const a = flowerBodies[i];
+                    for (let j = i + 1; j < n; j++) {
+                        const b = flowerBodies[j];
+                        _v1.subVectors(b.pos, a.pos);
+                        const dist = _v1.length();
+                        const minDist = a.radius + b.radius + 0.035;
+
+                        if (dist < minDist && dist > 0.0001) {
+                            _v1.divideScalar(dist);
+                            const overlap = (minDist - dist) * 0.5;
+                            a.pos.addScaledVector(_v1, -overlap);
+                            b.pos.addScaledVector(_v1, overlap);
+
+                            const relVel = _v2.subVectors(b.vel, a.vel).dot(_v1);
+                            if (relVel < 0) {
+                                const impulse = -relVel * 0.35;
+                                a.vel.addScaledVector(_v1, -impulse);
+                                b.vel.addScaledVector(_v1, impulse);
+                            }
+                        }
+                    }
+                }
+
+                for (let i = 0; i < n; i++) {
+                    const f = flowerBodies[i];
+
+                    // Colisión con la carta 3D
+                    _v1.subVectors(f.pos, LETTER_POS);
+                    const dLetter = _v1.length();
+                    const minLetter = f.radius + LETTER_RADIUS + 0.06;
+                    if (dLetter < minLetter && dLetter > 0.0001) {
+                        _v1.divideScalar(dLetter);
+                        f.pos.addScaledVector(_v1, minLetter - dLetter);
+                    }
+
+                    // Contención estricta dentro del papel
+                    const maxR = Math.max(0.22, getPaperInnerRadius(f.pos.y) - f.radius - 0.06);
+                    const rDist = Math.hypot(f.pos.x, f.pos.z);
+                    if (rDist > maxR) {
+                        const s = maxR / rDist;
+                        f.pos.x *= s;
+                        f.pos.z *= s;
+                        f.vel.x *= -0.25;
+                        f.vel.z *= -0.25;
+                    }
+                }
+            }
+
+            // 3. Aplicar posiciones y actualizar tallos dinámicamente
+            for (let i = 0; i < n; i++) {
+                const f = flowerBodies[i];
+                f.mesh.position.copy(f.pos);
+
+                const dx = (f.pos.x - f.restPos.x) * 0.65;
+                const dz = (f.pos.z - f.restPos.z) * 0.65;
+                f.mesh.quaternion.copy(f.baseQuat);
+                f.mesh.rotateZ(-dx);
+                f.mesh.rotateX(dz);
+
+                updateStemTransform(f);
+            }
+        }
+
+        /* =========================================================================
+           INTERACTIVIDAD (MOUSE, TÁCTIL, ZOOM, EMPUJE FÍSICO A FLORES)
+           ========================================================================= */
+        function setupEvents(domElement) {
+            domElement.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                prevPointerPos = { x: e.clientX, y: e.clientY };
+                lastInteractionTime = performance.now();
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging || appState !== 'BOUQUET') return;
+                const dx = e.clientX - prevPointerPos.x;
+                const dy = e.clientY - prevPointerPos.y;
+                prevPointerPos = { x: e.clientX, y: e.clientY };
+
+                velocityY = dx * 0.0085;
+                velocityX = dy * 0.0055;
+                targetRotY += velocityY;
+                targetRotX = Math.max(-0.55, Math.min(0.65, targetRotX + velocityX));
+                lastInteractionTime = performance.now();
+
+                if (!hasInteractedWithBouquet && Math.hypot(dx, dy) > 4) {
+                    hasInteractedWithBouquet = true;
+                    setTimeout(() => {
+                        const hint = document.getElementById('hint-text');
+                        if (hint) hint.style.opacity = '0.35';
+                    }, 3500);
+                }
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (dist < 12) {
+                    handleTap(e.clientX, e.clientY);
+                }
+            });
+
+            domElement.addEventListener('wheel', (e) => {
+                if (appState !== 'BOUQUET') return;
+                e.preventDefault();
+                zoomFactor = Math.max(0.68, Math.min(1.42, zoomFactor + e.deltaY * 0.0008));
+                updateCameraDistance();
+            }, { passive: false });
+
+            domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    isDragging = false;
+                    initialPinchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    initialZoomFactor = zoomFactor;
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && initialPinchDist) {
+                    const currentDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    zoomFactor = Math.max(0.68, Math.min(1.42, initialZoomFactor * (initialPinchDist / currentDist)));
+                    updateCameraDistance();
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchend', () => { initialPinchDist = null; });
+
+            document.getElementById('btn-open-letter').addEventListener('click', openLetterModal);
+            document.getElementById('btn-close-letter').addEventListener('click', closeLetterModal);
+            document.getElementById('btn-replay').addEventListener('click', resetToStar);
+            document.getElementById('letter-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'letter-modal') closeLetterModal();
+            });
+        }
+
+        function handleTap(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+
+            if (appState === 'STAR') {
+                if (raycaster.intersectObject(starHitMesh, false).length > 0) {
+                    triggerStarExplosion();
+                }
+            } else if (appState === 'BOUQUET') {
+                if (raycaster.intersectObject(letterHitMesh, false).length > 0) {
+                    openLetterModal();
+                    return;
+                }
+
+                // Empuje físico suave al tocar cualquier flor
+                const flowerMeshes = flowerBodies.map(b => b.mesh);
+                const hits = raycaster.intersectObjects(flowerMeshes, true);
+                if (hits.length > 0) {
+                    let hitObj = hits[0].object;
+                    while (hitObj.parent && hitObj.parent !== bouquetGroup) {
+                        hitObj = hitObj.parent;
+                    }
+                    const body = flowerBodies.find(b => b.mesh === hitObj);
+                    if (body) {
+                        body.vel.y += 1.8;
+                        body.vel.x += (Math.random() - 0.5) * 2.2;
+                        body.vel.z += (Math.random() - 0.5) * 2.2;
+                    }
+                }
+            }
+        }
+
+        function openLetterModal() {
+            document.getElementById('letter-modal').classList.add('open');
+        }
+
+        function closeLetterModal() {
+            document.getElementById('letter-modal').classList.remove('open');
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            updateCameraDistance();
+        }
+
+        /* =========================================================================
+           BUCLE PRINCIPAL DE ANIMACIÓN (60 FPS)
+           ========================================================================= */
+        function easeOutBack(x) {
+            const c1 = 1.70158;
+            const c3 = c1 + 1;
+            return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.04);
+            const elapsed = clock.getElapsedTime();
+            stateTime += dt;
+
+            if (bgStars) bgStars.rotation.y = elapsed * 0.015;
+            if (magicDust) {
+                magicDust.rotation.y = -elapsed * 0.04;
+                magicDust.position.y = Math.sin(elapsed * 0.5) * 0.25;
+            }
+
+            // FASE 1: Estrella 3D
+            if (appState === 'STAR' && starGroup) {
+                starGroup.rotation.y = elapsed * 0.55;
+                starGroup.rotation.x = Math.sin(elapsed * 0.8) * 0.15;
+                starGroup.scale.setScalar(1 + Math.sin(elapsed * 2.6) * 0.08);
+                starGroup.position.y = 0.1 + Math.sin(elapsed * 1.5) * 0.15;
+                if (starOrbitParticles) {
+                    starOrbitParticles.rotation.y = -elapsed * 1.2;
+                    starOrbitParticles.rotation.z = elapsed * 0.4;
+                }
+            }
+
+            // Partículas de explosión
+            if (explosionParticles) {
+                const pos = explosionParticles.geometry.attributes.position;
+                for (let i = 0; i < explosionVelocities.length; i++) {
+                    const v = explosionVelocities[i];
+                    pos.setXYZ(i, pos.getX(i) + v.x * dt, pos.getY(i) + v.y * dt, pos.getZ(i) + v.z * dt);
+                    v.multiplyScalar(0.96);
+                    v.y -= 0.4 * dt;
+                }
+                pos.needsUpdate = true;
+                explosionParticles.material.opacity = Math.max(0, explosionParticles.material.opacity - dt * 0.52);
+                if (explosionParticles.material.opacity <= 0.01) {
+                    scene.remove(explosionParticles);
+                    explosionParticles = null;
+                }
+            }
+
+            // Ondas expansivas
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const ring = shockwaves[i];
+                ring.scale.setScalar(ring.scale.x + ring.userData.speed * dt);
+                ring.material.opacity -= dt * 1.1;
+                if (ring.material.opacity <= 0) {
+                    scene.remove(ring);
+                    shockwaves.splice(i, 1);
+                }
+            }
+
+            // FASE 2: Ramo 3D con florecimiento escalonado y físicas vivas
+            if (appState === 'EXPLODING' || appState === 'BOUQUET') {
+                for (let i = 0; i < bloomItems.length; i++) {
+                    const item = bloomItems[i];
+                    const localT = (stateTime - item.userData.bloomDelay) / 0.85;
+                    if (localT > 0 && localT <= 1.05) {
+                        const eased = easeOutBack(Math.min(localT, 1));
+                        item.scale.copy(item.userData.targetScale).multiplyScalar(Math.max(0.001, eased));
+                    } else if (localT > 1.05) {
+                        item.scale.copy(item.userData.targetScale);
+                    }
+                }
+
+                for (let i = 0; i < flowerBodies.length; i++) {
+                    const b = flowerBodies[i];
+                    const localT = (stateTime - b.delay) / 0.85;
+                    if (localT > 0 && localT <= 1.05) {
+                        const eased = easeOutBack(Math.min(localT, 1));
+                        b.mesh.scale.copy(b.targetScale).multiplyScalar(Math.max(0.001, eased));
+                    } else if (localT > 1.05) {
+                        b.mesh.scale.copy(b.targetScale);
+                    }
+                }
+
+                if (stateTime > 0.7) {
+                    stepLiveFlowerPhysics(dt, elapsed);
+                }
+
+                if (!isDragging) {
+                    velocityY *= 0.94;
+                    velocityX *= 0.92;
+                    targetRotY += velocityY;
+                    targetRotX = Math.max(-0.55, Math.min(0.65, targetRotX + velocityX));
+
+                    if (performance.now() - lastInteractionTime > 2600) {
+                        targetRotY += dt * 0.16;
+                    }
+                }
+
+                currentRotY += (targetRotY - currentRotY) * 0.1;
+                currentRotX += (targetRotX - currentRotX) * 0.1;
+                bouquetPivot.rotation.y = currentRotY;
+                bouquetPivot.rotation.x = currentRotX;
+
+                bouquetGroup.position.y = Math.sin(elapsed * 1.15) * 0.07;
+                if (paperWrapGroup) {
+                    const breath = 1 + Math.sin(elapsed * 1.3) * 0.008;
+                    paperWrapGroup.scale.set(breath, 1, breath);
+                }
+
+                if (letterGroup && stateTime > 1.25) {
+                    letterGroup.position.y = LETTER_POS.y + Math.sin(elapsed * 2.2) * 0.045;
+                    if (letterGlowSprite) {
+                        const gScale = 1.9 + Math.sin(elapsed * 3.0) * 0.24;
+                        letterGlowSprite.scale.set(gScale, gScale * 0.78, 1);
+                    }
+                }
+
+                for (let p of fallingPetals) {
+                    const d = p.userData;
+                    p.position.y -= d.speedY * dt;
+                    p.position.x += Math.sin(elapsed * d.swayFreq + d.phase) * d.swayAmp * dt;
+                    p.rotation.x += d.rotSpeedX * dt;
+                    p.rotation.y += d.rotSpeedY * dt;
+                    if (p.position.y < -5.5) {
+                        p.position.y = 6.5;
+                        p.position.x = (Math.random() - 0.5) * 10;
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            initLetterContent();
+            initThree();
+            animate();
+        };
+    </script>
+</body>
+</html>
